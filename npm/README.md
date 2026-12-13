@@ -57,7 +57,9 @@ function frame() {
 
 ### Example
 
-[Qup RTS](https://github.com/janegil-staff/qup-rts) is a full 1v1 browser RTS built on `tickstep-wasm`: lockstep over WebSockets, desync detection and a headless two-bot match test.
+[![Qup RTS](https://raw.githubusercontent.com/janegil-staff/qup-rts/main/docs/battle.gif)](https://qup-rts.vercel.app)
+
+[Qup RTS](https://github.com/janegil-staff/qup-rts) is a full 1v1 browser RTS built on `tickstep-wasm`: lockstep over WebSockets, a bot that plays through its own lockstep session, and desync detection. **[Play it in your browser](https://qup-rts.vercel.app).**
 
 ### Rules for determinism
 

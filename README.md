@@ -1,5 +1,11 @@
 # tickstep
 
+[![crates.io](https://img.shields.io/crates/v/tickstep.svg)](https://crates.io/crates/tickstep)
+[![npm](https://img.shields.io/npm/v/tickstep-wasm.svg)](https://www.npmjs.com/package/tickstep-wasm)
+[![docs.rs](https://img.shields.io/docsrs/tickstep)](https://docs.rs/tickstep)
+
+**▶ [Play the example game](https://qup-rts.vercel.app)**: a 1v1 RTS running on tickstep in your browser.
+
 Deterministic simulation core for lockstep multiplayer games, in Rust with optional WASM bindings for JavaScript.
 
 In lockstep networking every client runs the same simulation from the same inputs, so every client must reach **bit-identical** state. Floats can't promise that across browsers, CPUs and compilers. `tickstep` gives you the integer-only pieces you need:
@@ -16,17 +22,22 @@ Golden-value tests pin the RNG sequence and fixed-point results, so saved replay
 
 ## Example: Qup RTS
 
+[![Qup RTS: knights and archers clashing](https://raw.githubusercontent.com/janegil-staff/qup-rts/main/docs/battle.gif)](https://qup-rts.vercel.app)
+
+**[Play it now](https://qup-rts.vercel.app)** (vs bot, in your browser) · [source](https://github.com/janegil-staff/qup-rts)
+
 [**Qup RTS**](https://github.com/janegil-staff/qup-rts) is a complete 1v1 browser real-time strategy game built on `tickstep-wasm`. It is the reference example for this crate:
 
 - **Deterministic simulation:** castles, gold, knights and archers, with every position a raw fixed-point value and all randomness from `Rng`
 - **Lockstep over WebSockets:** a Node relay server pairs players and forwards inputs; `Lockstep` runs 20 ticks/s with a 4-tick input delay
 - **Desync detection:** `StateHasher` hashes the game every 10 ticks, and both clients compare hashes
 - **Untrusted input:** every command from the network is validated the same way on both clients
-- **Tests:** a full headless match between two bots over real WebSockets, checking both clients end with identical state
+- **Play vs bot:** the bot runs its own lockstep session in the same page, connected through an in-page network with simulated lag, so it needs no server
+- **Tests:** full headless matches over real WebSockets and against the bot, checking both clients end with identical state
 
 ```bash
 git clone https://github.com/janegil-staff/qup-rts && cd qup-rts
-npm install && npm start    # open http://localhost:3000 in two windows
+npm install && npm start    # open http://localhost:3000: vs bot, or online in two windows
 ```
 
 ## Rust

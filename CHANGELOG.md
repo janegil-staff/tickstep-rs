@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1
+
+- Docs: README links to the live example game ([qup-rts.vercel.app](https://qup-rts.vercel.app)), with a GIF and crates.io/npm/docs.rs badges. No code changes.
+
 ## 0.3.0
 
 - `Fx::sin`, `Fx::cos`, `Fx::sin_cos`, `Fx::atan2` using lookup tables (within 2/65536 of f64, bit-identical everywhere), plus `Fx::PI`, `Fx::FRAC_PI_2`, `Fx::TAU`
