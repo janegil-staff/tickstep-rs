@@ -1,9 +1,9 @@
 [package]
 name = "tickstep"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
 rust-version = "1.70"
-description = "Deterministic simulation core for lockstep games: fixed-point math, seeded RNG and state hashing, with optional WASM bindings."
+description = "Deterministic simulation core for lockstep games: fixed-point math, trig and 2D vectors, seeded RNG, state hashing and a lockstep scheduler, with optional WASM bindings."
 license = "MIT"
 repository = "https://github.com/janegil-staff/tickstep-rs"
 readme = "README.md"

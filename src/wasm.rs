@@ -6,7 +6,7 @@
 //! JS and only call `fxToNumber` when rendering.
 use wasm_bindgen::prelude::*;
 
-use crate::{Fx, HashCheck, Lockstep, LockstepError, Rng, StateHasher, TickInputs};
+use crate::{Fx, FxVec2, HashCheck, Lockstep, LockstepError, Rng, StateHasher, TickInputs};
 
 #[wasm_bindgen(js_name = fxFromInt)]
 pub fn fx_from_int(n: i32) -> i64 {
@@ -37,6 +37,127 @@ pub fn fx_div(a: i64, b: i64) -> Result<i64, JsError> {
 #[wasm_bindgen(js_name = fxSqrt)]
 pub fn fx_sqrt(a: i64) -> i64 {
     Fx::from_raw(a).sqrt().raw()
+}
+
+// ---------- trigonometry ----------
+
+#[wasm_bindgen(js_name = fxPi)]
+pub fn fx_pi() -> i64 {
+    Fx::PI.raw()
+}
+
+#[wasm_bindgen(js_name = fxHalfPi)]
+pub fn fx_half_pi() -> i64 {
+    Fx::FRAC_PI_2.raw()
+}
+
+#[wasm_bindgen(js_name = fxTau)]
+pub fn fx_tau() -> i64 {
+    Fx::TAU.raw()
+}
+
+#[wasm_bindgen(js_name = fxSin)]
+pub fn fx_sin(angle: i64) -> i64 {
+    Fx::from_raw(angle).sin().raw()
+}
+
+#[wasm_bindgen(js_name = fxCos)]
+pub fn fx_cos(angle: i64) -> i64 {
+    Fx::from_raw(angle).cos().raw()
+}
+
+/// atan2(y, x) in radians, in [-pi, pi].
+#[wasm_bindgen(js_name = fxAtan2)]
+pub fn fx_atan2(y: i64, x: i64) -> i64 {
+    Fx::atan2(Fx::from_raw(y), Fx::from_raw(x)).raw()
+}
+
+// ---------- vectors (raw x, y pairs; results as BigInt64Array) ----------
+
+fn v(x: i64, y: i64) -> FxVec2 {
+    FxVec2::new(Fx::from_raw(x), Fx::from_raw(y))
+}
+
+fn out(p: FxVec2) -> Vec<i64> {
+    vec![p.x.raw(), p.y.raw()]
+}
+
+#[wasm_bindgen(js_name = vecLength)]
+pub fn vec_length(x: i64, y: i64) -> i64 {
+    v(x, y).length().raw()
+}
+
+#[wasm_bindgen(js_name = vecDist)]
+pub fn vec_dist(ax: i64, ay: i64, bx: i64, by: i64) -> i64 {
+    v(ax, ay).dist(v(bx, by)).raw()
+}
+
+/// Exact "is b within radius of a" test, no rounding.
+#[wasm_bindgen(js_name = vecWithin)]
+pub fn vec_within(ax: i64, ay: i64, bx: i64, by: i64, radius: i64) -> bool {
+    v(ax, ay).within(v(bx, by), Fx::from_raw(radius))
+}
+
+/// [x, y] with length 1 (or [0, 0]).
+#[wasm_bindgen(js_name = vecNormalize)]
+pub fn vec_normalize(x: i64, y: i64) -> Vec<i64> {
+    out(v(x, y).normalize())
+}
+
+#[wasm_bindgen(js_name = vecWithLength)]
+pub fn vec_with_length(x: i64, y: i64, len: i64) -> Vec<i64> {
+    out(v(x, y).with_length(Fx::from_raw(len)))
+}
+
+/// [x, y, arrived] where arrived is 1 or 0.
+#[wasm_bindgen(js_name = vecMoveToward)]
+pub fn vec_move_toward(px: i64, py: i64, tx: i64, ty: i64, max_step: i64) -> Vec<i64> {
+    let (p, arrived) = v(px, py).move_toward(v(tx, ty), Fx::from_raw(max_step));
+    vec![p.x.raw(), p.y.raw(), arrived as i64]
+}
+
+/// Move many points at once. `positions` and `targets` are interleaved
+/// [x0, y0, x1, y1, ...]; `steps` has one max step per point. `positions`
+/// is updated in place. Returns one byte per point: 1 if it arrived.
+#[wasm_bindgen(js_name = vecMoveTowardMany)]
+pub fn vec_move_toward_many(
+    positions: &mut [i64],
+    targets: &[i64],
+    steps: &[i64],
+) -> Result<Vec<u8>, JsError> {
+    let n = steps.len();
+    if positions.len() != n * 2 || targets.len() != n * 2 {
+        return Err(JsError::new(
+            "vecMoveTowardMany: positions and targets must be 2x steps.length",
+        ));
+    }
+    let mut arrived = Vec::with_capacity(n);
+    for i in 0..n {
+        let (p, a) = v(positions[2 * i], positions[2 * i + 1]).move_toward(
+            v(targets[2 * i], targets[2 * i + 1]),
+            Fx::from_raw(steps[i]),
+        );
+        positions[2 * i] = p.x.raw();
+        positions[2 * i + 1] = p.y.raw();
+        arrived.push(a as u8);
+    }
+    Ok(arrived)
+}
+
+#[wasm_bindgen(js_name = vecRotate)]
+pub fn vec_rotate(x: i64, y: i64, angle: i64) -> Vec<i64> {
+    out(v(x, y).rotate(Fx::from_raw(angle)))
+}
+
+/// Unit vector [cos, sin] for an angle in radians.
+#[wasm_bindgen(js_name = vecFromAngle)]
+pub fn vec_from_angle(angle: i64) -> Vec<i64> {
+    out(FxVec2::from_angle(Fx::from_raw(angle)))
+}
+
+#[wasm_bindgen(js_name = vecAngle)]
+pub fn vec_angle(x: i64, y: i64) -> i64 {
+    v(x, y).angle().raw()
 }
 
 /// For rendering only. Never feed this back into the simulation.
@@ -247,5 +368,50 @@ impl JsLockstep {
             }
             .to_string(),
         )
+    }
+}
+
+// The binding functions that don't create a JsError can run natively, so
+// check them against the same values npm/smoke.mjs expects from the WASM build.
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const O: i64 = 1 << 16;
+
+    #[test]
+    fn trig_bindings() {
+        assert_eq!(fx_sin(O), 55147);
+        assert_eq!(fx_cos(O), 35410);
+        assert_eq!(fx_atan2(3 * O, -4 * O), 163715);
+        assert_eq!(fx_sin(fx_half_pi()), O);
+        assert_eq!(fx_pi(), 205887);
+    }
+
+    #[test]
+    fn vector_bindings_match_smoke_test() {
+        assert_eq!(vec_length(3 * O, 4 * O), 5 * O);
+        assert!(vec_within(0, 0, 3 * O, 4 * O, 5 * O));
+        assert!(!vec_within(0, 0, 3 * O, 4 * O, 5 * O - 1));
+        assert_eq!(vec_normalize(0, -7 * O), vec![0, -O]);
+        let step = fx_from_ratio_native(8, 5);
+        assert_eq!(
+            vec_move_toward(O, 2 * O, 400 * O, -37 * O, step),
+            vec![169895, 120871, 0]
+        );
+    }
+
+    #[test]
+    fn batch_move_updates_in_place() {
+        let mut pos = [O, 2 * O, 0, 0];
+        let targets = [400 * O, -37 * O, O, 0];
+        let steps = [fx_from_ratio_native(8, 5), 2 * O];
+        let arrived = vec_move_toward_many(&mut pos, &targets, &steps).unwrap();
+        assert_eq!(pos, [169895, 120871, O, 0]);
+        assert_eq!(arrived, vec![0, 1]);
+    }
+
+    fn fx_from_ratio_native(n: i32, d: i32) -> i64 {
+        Fx::from_ratio(n, d).raw()
     }
 }

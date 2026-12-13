@@ -5,6 +5,8 @@ Deterministic lockstep core for multiplayer games, written in Rust and compiled 
 Every client runs the same inputs through the same simulation and must reach **bit-identical** state. JS numbers are floats, and floats can drift across browsers and CPUs. `tickstep-wasm` gives you integer-only building blocks:
 
 - **Fixed-point math**: `fxFromInt`, `fxFromRatio`, `fxMul`, `fxDiv`, `fxSqrt`, `fxToNumber` (values are `BigInt`)
+- **Trig**: `fxSin`, `fxCos`, `fxAtan2`, `fxPi`, `fxHalfPi`, `fxTau`, identical on every platform
+- **2D vectors**: `vecLength`, `vecDist`, `vecWithin`, `vecNormalize`, `vecWithLength`, `vecMoveToward`, `vecMoveTowardMany` (batch, in place), `vecRotate`, `vecFromAngle`, `vecAngle`
 - **`Rng`**: seeded xoshiro128** with `nextU32`, `below`, `rangeInt`, `chance`, `nextFx`, `state()` / `Rng.fromState()`
 - **`StateHasher`**: FNV-1a 64 for per-tick desync checks
 - **`Lockstep`**: input buffer + tick scheduler with input delay and hash comparison

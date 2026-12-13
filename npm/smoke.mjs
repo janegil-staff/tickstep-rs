@@ -49,4 +49,29 @@ assert.equal(ls.recordHash(0, 1, 5n), "pending");
 assert.equal(ls.recordHash(1, 1, 6n), "desync");
 assert.equal(ls.firstDesync, 1);
 
+// trigonometry golden values (same as src/trig.rs)
+const O = t.fxFromInt(1);
+assert.equal(t.fxSin(O), 55147n);
+assert.equal(t.fxCos(O), 35410n);
+assert.equal(t.fxSin(t.fxFromInt(-3)), -9248n);
+assert.equal(t.fxAtan2(t.fxFromInt(3), t.fxFromInt(-4)), 163715n);
+assert.equal(t.fxSin(t.fxHalfPi()), O);
+assert.equal(t.fxPi(), 205887n);
+
+// vectors (same as src/vec2.rs)
+assert.equal(t.vecLength(t.fxFromInt(3), t.fxFromInt(4)), t.fxFromInt(5));
+assert.ok(t.vecWithin(0n, 0n, t.fxFromInt(3), t.fxFromInt(4), t.fxFromInt(5)));
+assert.ok(!t.vecWithin(0n, 0n, t.fxFromInt(3), t.fxFromInt(4), t.fxFromInt(5) - 1n));
+assert.deepEqual([...t.vecNormalize(0n, t.fxFromInt(-7))], [0n, -O]);
+const mv = t.vecMoveToward(t.fxFromInt(1), t.fxFromInt(2), t.fxFromInt(400), t.fxFromInt(-37), t.fxFromRatio(8, 5));
+assert.deepEqual([...mv], [169895n, 120871n, 0n]);
+
+// batch version gives the same answer and updates positions in place
+const pos = new BigInt64Array([t.fxFromInt(1), t.fxFromInt(2), 0n, 0n]);
+const tgt = new BigInt64Array([t.fxFromInt(400), t.fxFromInt(-37), t.fxFromInt(1), 0n]);
+const arrived = t.vecMoveTowardMany(pos, tgt, new BigInt64Array([t.fxFromRatio(8, 5), t.fxFromInt(2)]));
+assert.deepEqual([...pos], [169895n, 120871n, O, 0n]);
+assert.deepEqual([...arrived], [0, 1]);
+assert.throws(() => t.vecMoveTowardMany(pos, tgt, new BigInt64Array([1n])), /2x steps/);
+
 console.log("tickstep-wasm smoke test: all checks passed");

@@ -6,7 +6,8 @@ In lockstep networking every client runs the same simulation from the same input
 
 | Piece | What it does |
 |---|---|
-| `Fx` | 48.16 fixed-point number (`i64`) with `+ - * /`, `sqrt`, `lerp`, `clamp`, `floor` |
+| `Fx` | 48.16 fixed-point number (`i64`) with `+ - * /`, `sqrt`, `lerp`, `clamp`, `floor`, and table-based `sin`, `cos`, `atan2` |
+| `FxVec2` | fixed-point 2D vector: `length`, `dist`, `within`, `normalize`, `with_length`, `move_toward`, `rotate`, `angle`, `from_angle`, `dot`, `cross`, `clamp`, `lerp` |
 | `Rng` | Seeded xoshiro128** RNG; unbiased `below`, `range_i32`, `chance`, `next_fx`; snapshot/restore state |
 | `StateHasher` | FNV-1a 64 hasher for per-tick desync checks |
 | `Lockstep` | Input buffer + tick scheduler: input delay, waits for all players, out-of-order arrival, per-tick hash comparison and first-desync tracking |
@@ -17,7 +18,7 @@ Golden-value tests pin the RNG sequence and fixed-point results, so saved replay
 
 ```toml
 [dependencies]
-tickstep = "0.1"
+tickstep = "0.3"
 ```
 
 ```rust
@@ -83,6 +84,16 @@ bash scripts/build-npm.sh   # -> pkg/ (npm package) and pkg-node/
 node npm/smoke.mjs          # checks WASM output == Rust golden values
 ```
 
+Vector functions take raw `x, y` BigInts and return `BigInt64Array`s. `vecMoveTowardMany` moves a whole array of units in one call:
+
+```js
+import { vecMoveToward, vecMoveTowardMany, vecWithin, fxAtan2 } from "tickstep-wasm";
+
+const [x, y, arrived] = vecMoveToward(ux, uy, tx, ty, speed);
+// positions/targets interleaved [x0, y0, x1, y1, ...], updated in place
+const done = vecMoveTowardMany(positions, targets, steps);
+```
+
 ```js
 import init, { Rng, StateHasher, fxFromInt, fxMul, fxToNumber } from "tickstep-wasm";
 
@@ -132,7 +143,7 @@ npx serve .            # any static server from the repo root
 
 ## Releasing
 
-Push a tag matching the `Cargo.toml` version (e.g. `v0.2.0`). The Release workflow publishes the crate to crates.io and `tickstep-wasm` to npm. It needs the repo secrets `CARGO_REGISTRY_TOKEN` and `NPM_TOKEN`.
+Push a tag matching the `Cargo.toml` version (e.g. `v0.3.0`). The Release workflow publishes the crate to crates.io and `tickstep-wasm` to npm. It needs the repo secrets `CARGO_REGISTRY_TOKEN` and `NPM_TOKEN`.
 
 ## License
 

@@ -121,7 +121,7 @@ impl Fx {
     }
 }
 
-fn isqrt_u128(n: u128) -> u128 {
+pub(crate) fn isqrt_u128(n: u128) -> u128 {
     if n < 2 {
         return n;
     }
