@@ -55,6 +55,10 @@ function frame() {
 // ls.recordHash(peer, msg.hashTick, BigInt(msg.hash));
 ```
 
+### Example
+
+[Qup RTS](https://github.com/janegil-staff/qup-rts) is a full 1v1 browser RTS built on `tickstep-wasm`: lockstep over WebSockets, desync detection and a headless two-bot match test.
+
 ### Rules for determinism
 
 - Keep simulation numbers as raw `BigInt` fixed-point. `fxToNumber` is for rendering only.

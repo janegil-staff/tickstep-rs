@@ -14,6 +14,21 @@ In lockstep networking every client runs the same simulation from the same input
 
 Golden-value tests pin the RNG sequence and fixed-point results, so saved replays keep working across versions.
 
+## Example: Qup RTS
+
+[**Qup RTS**](https://github.com/janegil-staff/qup-rts) is a complete 1v1 browser real-time strategy game built on `tickstep-wasm`. It is the reference example for this crate:
+
+- **Deterministic simulation:** castles, gold, knights and archers, with every position a raw fixed-point value and all randomness from `Rng`
+- **Lockstep over WebSockets:** a Node relay server pairs players and forwards inputs; `Lockstep` runs 20 ticks/s with a 4-tick input delay
+- **Desync detection:** `StateHasher` hashes the game every 10 ticks, and both clients compare hashes
+- **Untrusted input:** every command from the network is validated the same way on both clients
+- **Tests:** a full headless match between two bots over real WebSockets, checking both clients end with identical state
+
+```bash
+git clone https://github.com/janegil-staff/qup-rts && cd qup-rts
+npm install && npm start    # open http://localhost:3000 in two windows
+```
+
 ## Rust
 
 ```toml
