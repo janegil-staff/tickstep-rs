@@ -70,12 +70,21 @@ cargo run --example two_clients   # two clients over a fake laggy network
 
 ## JavaScript (WASM)
 
+Published on npm as [`tickstep-wasm`](https://www.npmjs.com/package/tickstep-wasm):
+
 ```bash
-wasm-pack build --release --target web --features wasm
+npm install tickstep-wasm
+```
+
+Or build it yourself (needs [wasm-pack](https://github.com/rustwasm/wasm-pack)):
+
+```bash
+bash scripts/build-npm.sh   # -> pkg/ (npm package) and pkg-node/
+node npm/smoke.mjs          # checks WASM output == Rust golden values
 ```
 
 ```js
-import init, { Rng, StateHasher, fxFromInt, fxMul, fxToNumber } from "./pkg/tickstep.js";
+import init, { Rng, StateHasher, fxFromInt, fxMul, fxToNumber } from "tickstep-wasm";
 
 await init();
 const rng = new Rng(2026);
@@ -88,7 +97,7 @@ console.log(fxToNumber(x), h.finishHex());
 Lockstep in JS takes commands as bytes, so encode them however you like:
 
 ```js
-import { Lockstep } from "./pkg/tickstep.js";
+import { Lockstep } from "tickstep-wasm";
 
 const enc = new TextEncoder(), dec = new TextDecoder();
 const ls = new Lockstep(2, 3);
@@ -110,6 +119,20 @@ while ((t = ls.advance())) {
 ```
 
 Fixed-point values cross into JS as raw `BigInt`. Keep them raw in your sim; call `fxToNumber` only for rendering.
+
+## Live demo
+
+`demo/` is a browser demo: two clients over a fake laggy network, with sliders for latency and input delay and a button that breaks one client to show desync detection.
+
+```bash
+bash scripts/build-npm.sh
+npx serve .            # any static server from the repo root
+# open http://localhost:3000/demo/
+```
+
+## Releasing
+
+Push a tag matching the `Cargo.toml` version (e.g. `v0.2.0`). The Release workflow publishes the crate to crates.io and `tickstep-wasm` to npm. It needs the repo secrets `CARGO_REGISTRY_TOKEN` and `NPM_TOKEN`.
 
 ## License
 

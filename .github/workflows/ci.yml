@@ -15,4 +15,20 @@ jobs:
       - run: cargo test --all-features
       - run: cargo run --example determinism
       - run: cargo run --example two_clients
-      - run: cargo build --release --target wasm32-unknown-unknown --features wasm
+
+  wasm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-pack
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: bash scripts/build-npm.sh
+      - run: node npm/smoke.mjs
+      - run: cd pkg && npm pack --dry-run

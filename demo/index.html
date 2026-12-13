@@ -1,0 +1,93 @@
+<!-- demo/index.html -->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>tickstep · deterministic lockstep in Rust + WASM</title>
+  <style>
+    :root { color-scheme: dark; font-family: ui-sans-serif, system-ui, sans-serif; }
+    body { margin: 0; background: #0a0b0e; color: #e6e8ee; }
+    main { max-width: 900px; margin: 0 auto; padding: 32px 20px; }
+    h1 { font-size: 1.6rem; margin: 0 0 4px; }
+    p.lead { color: #9aa3b2; margin: 0 0 24px; line-height: 1.5; }
+    .controls { display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: center; margin-bottom: 20px; }
+    label { font-size: .9rem; color: #9aa3b2; display: flex; gap: 8px; align-items: center; }
+    input, select, button { font: inherit; }
+    input[type=number], select { background: #161922; color: inherit; border: 1px solid #2a2f3b; border-radius: 6px; padding: 4px 8px; width: 90px; }
+    button { background: #1d2230; color: inherit; border: 1px solid #2a2f3b; border-radius: 6px; padding: 6px 14px; cursor: pointer; }
+    button:hover { background: #262c3d; }
+    button.danger { border-color: #7a2e2e; }
+    .clients { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    @media (max-width: 640px) { .clients { grid-template-columns: 1fr; } }
+    .client h2 { font-size: 1rem; margin: 0 0 8px; }
+    canvas { width: 100%; aspect-ratio: 1; border: 1px solid #2a2f3b; border-radius: 8px; cursor: crosshair; display: block; }
+    dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: .85rem; margin: 10px 0 0; }
+    dt { color: #9aa3b2; }
+    dd { margin: 0; font-family: ui-monospace, monospace; }
+    .good { color: #4ade80; } .bad { color: #f87171; font-weight: 600; }
+    footer { margin-top: 28px; font-size: .85rem; color: #9aa3b2; line-height: 1.6; }
+    a { color: #7aa7ff; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>tickstep</h1>
+  <p class="lead">
+    Two clients run the same simulation over a fake laggy network. Each only receives the other's
+    <em>inputs</em>, never its state, yet both stay bit-identical thanks to fixed-point math, a seeded RNG
+    and a lockstep scheduler, written in Rust and compiled to WebAssembly. Click a panel to move that
+    player's units.
+  </p>
+
+  <div class="controls">
+    <label>Latency <input id="latency" type="range" min="0" max="12" value="1" /> <span id="latencyOut"></span></label>
+    <label>Input delay
+      <select id="delay">
+        <option value="2">2 ticks</option>
+        <option value="4" selected>4 ticks</option>
+        <option value="8">8 ticks</option>
+      </select>
+    </label>
+    <label>Seed <input id="seed" type="number" value="2026" /></label>
+    <button id="reset">Reset</button>
+    <button id="desync" class="danger">Break client B</button>
+  </div>
+
+  <div class="clients">
+    <section class="client">
+      <h2>Client A · player 0 (blue)</h2>
+      <canvas id="a" width="400" height="400"></canvas>
+      <dl>
+        <dt>tick</dt><dd id="tick0"></dd>
+        <dt>state hash</dt><dd id="hash0"></dd>
+        <dt>status</dt><dd id="wait0"></dd>
+        <dt>stalled frames</dt><dd id="stall0"></dd>
+        <dt>sync</dt><dd id="sync0"></dd>
+      </dl>
+    </section>
+    <section class="client">
+      <h2>Client B · player 1 (orange)</h2>
+      <canvas id="b" width="400" height="400"></canvas>
+      <dl>
+        <dt>tick</dt><dd id="tick1"></dd>
+        <dt>state hash</dt><dd id="hash1"></dd>
+        <dt>status</dt><dd id="wait1"></dd>
+        <dt>stalled frames</dt><dd id="stall1"></dd>
+        <dt>sync</dt><dd id="sync1"></dd>
+      </dl>
+    </section>
+  </div>
+
+  <footer>
+    Each network frame is 50 ms and the sim runs one tick per frame. While the input delay covers the latency, nobody ever
+    waits. Push the latency past it and the clients start stalling. "Break client B" moves
+    one unit by 1/65536 of a pixel, and the hash check catches it on the next tick.<br />
+    <a href="https://github.com/janegil-staff/tickstep-rs">Source</a> ·
+    <a href="https://crates.io/crates/tickstep">crates.io</a> ·
+    <a href="https://www.npmjs.com/package/tickstep-wasm">npm</a>
+  </footer>
+</main>
+<script type="module" src="./main.js"></script>
+</body>
+</html>

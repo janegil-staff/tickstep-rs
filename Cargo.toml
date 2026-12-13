@@ -1,12 +1,13 @@
 [package]
 name = "tickstep"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 rust-version = "1.70"
 description = "Deterministic simulation core for lockstep games: fixed-point math, seeded RNG and state hashing, with optional WASM bindings."
 license = "MIT"
 repository = "https://github.com/janegil-staff/tickstep-rs"
 readme = "README.md"
+exclude = ["demo/", "npm/", "scripts/", ".github/"]
 keywords = ["lockstep", "deterministic", "fixed-point", "gamedev", "wasm"]
 categories = ["game-development", "mathematics", "wasm"]
 
@@ -23,3 +24,6 @@ wasm-bindgen = { version = "0.2", optional = true }
 [profile.release]
 opt-level = "s"
 lto = true
+
+[package.metadata.wasm-pack.profile.release]
+wasm-opt = ["-Os"]
