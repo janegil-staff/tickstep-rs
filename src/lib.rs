@@ -1,0 +1,26 @@
+// src/lib.rs
+//! # tickstep
+//!
+//! Deterministic simulation core for lockstep games.
+//!
+//! Every client that runs the same inputs from the same seed must end up in
+//! exactly the same state. Floating point cannot promise that across
+//! browsers, CPUs and compilers, so this crate gives you:
+//!
+//! - [`Fx`]: 48.16 fixed-point numbers built on `i64` (no floats anywhere)
+//! - [`Rng`]: a seeded, platform-independent random number generator
+//! - [`StateHasher`]: an FNV-1a hasher for cheap desync checks
+//!
+//! Enable the `wasm` feature to get `wasm-bindgen` exports for JavaScript.
+#![forbid(unsafe_code)]
+
+mod fixed;
+mod hash;
+mod rng;
+
+#[cfg(feature = "wasm")]
+pub mod wasm;
+
+pub use fixed::Fx;
+pub use hash::StateHasher;
+pub use rng::Rng;
