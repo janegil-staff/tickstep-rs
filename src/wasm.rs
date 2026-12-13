@@ -6,7 +6,7 @@
 //! JS and only call `fxToNumber` when rendering.
 use wasm_bindgen::prelude::*;
 
-use crate::{Fx, Rng, StateHasher};
+use crate::{Fx, HashCheck, Lockstep, LockstepError, Rng, StateHasher, TickInputs};
 
 #[wasm_bindgen(js_name = fxFromInt)]
 pub fn fx_from_int(n: i32) -> i64 {
@@ -147,5 +147,105 @@ impl JsStateHasher {
     #[wasm_bindgen(js_name = finishHex)]
     pub fn finish_hex(&self) -> String {
         format!("{:016x}", self.0.finish())
+    }
+}
+
+/// One tick of inputs, returned by `Lockstep.advance()`.
+#[wasm_bindgen(js_name = TickInputs)]
+pub struct JsTickInputs(TickInputs<u8>);
+
+#[wasm_bindgen(js_class = TickInputs)]
+impl JsTickInputs {
+    #[wasm_bindgen(getter)]
+    pub fn tick(&self) -> u32 {
+        self.0.tick
+    }
+
+    #[wasm_bindgen(getter, js_name = playerCount)]
+    pub fn player_count(&self) -> u8 {
+        self.0.commands.len() as u8
+    }
+
+    /// Raw command bytes for one player (empty if they sent nothing).
+    pub fn commands(&self, player: u8) -> Vec<u8> {
+        self.0
+            .commands
+            .get(player as usize)
+            .cloned()
+            .unwrap_or_default()
+    }
+}
+
+/// Lockstep scheduler for JS. Commands are opaque bytes: encode them
+/// however you like (JSON via TextEncoder, a binary format, etc).
+#[wasm_bindgen(js_name = Lockstep)]
+pub struct JsLockstep(Lockstep<u8>);
+
+fn js_err(e: LockstepError) -> JsError {
+    JsError::new(&e.to_string())
+}
+
+#[wasm_bindgen(js_class = Lockstep)]
+impl JsLockstep {
+    #[wasm_bindgen(constructor)]
+    pub fn new(player_count: u8, input_delay: u32) -> Result<JsLockstep, JsError> {
+        if player_count == 0 {
+            return Err(JsError::new("Lockstep: playerCount must be > 0"));
+        }
+        Ok(JsLockstep(Lockstep::new(player_count, input_delay)))
+    }
+
+    #[wasm_bindgen(getter, js_name = currentTick)]
+    pub fn current_tick(&self) -> u32 {
+        self.0.current_tick()
+    }
+
+    #[wasm_bindgen(getter, js_name = firstDesync)]
+    pub fn first_desync(&self) -> Option<u32> {
+        self.0.first_desync()
+    }
+
+    #[wasm_bindgen(js_name = nextInputTick)]
+    pub fn next_input_tick(&self, player: u8) -> Result<u32, JsError> {
+        self.0.next_input_tick(player).map_err(js_err)
+    }
+
+    #[wasm_bindgen(js_name = needsInput)]
+    pub fn needs_input(&self, player: u8) -> Result<bool, JsError> {
+        self.0.needs_input(player).map_err(js_err)
+    }
+
+    pub fn submit(&mut self, player: u8, tick: u32, commands: &[u8]) -> Result<(), JsError> {
+        self.0
+            .submit(player, tick, commands.to_vec())
+            .map_err(js_err)
+    }
+
+    #[wasm_bindgen(js_name = missingPlayers)]
+    pub fn missing_players(&self) -> Vec<u8> {
+        self.0.missing_players()
+    }
+
+    #[wasm_bindgen(js_name = canAdvance)]
+    pub fn can_advance(&self) -> bool {
+        self.0.can_advance()
+    }
+
+    /// Next ready tick, or `undefined` if still waiting for input.
+    pub fn advance(&mut self) -> Option<JsTickInputs> {
+        self.0.advance().map(JsTickInputs)
+    }
+
+    /// Returns "pending", "in-sync" or "desync".
+    #[wasm_bindgen(js_name = recordHash)]
+    pub fn record_hash(&mut self, player: u8, tick: u32, hash: u64) -> Result<String, JsError> {
+        Ok(
+            match self.0.record_hash(player, tick, hash).map_err(js_err)? {
+                HashCheck::Pending => "pending",
+                HashCheck::InSync { .. } => "in-sync",
+                HashCheck::Desync { .. } => "desync",
+            }
+            .to_string(),
+        )
     }
 }
